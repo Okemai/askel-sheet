@@ -27,12 +27,13 @@ var PALETTES = [
   {k:"silver", n:"Серебряная книга", d:"Индиго, золото и звёзды — ночь Иггдрасиля", c:["#0b121c","#1f2b5a","#d8b25a","#e4e7ea"]},
   {k:"vellum", n:"Пергамент", d:"Светлая страница саги, синие чернила и киноварь", c:["#d9c79f","#f8eedb","#1b2a4a","#2a1d12"]},
   {k:"ash", n:"Пепел и серебро", d:"Холодная сталь, серебро без золота", c:["#0d1012","#20262c","#c9d3dc","#e6e9ec"]},
-  {k:"hearth", n:"У очага", d:"Тёплое дерево и янтарь, как в «Кузнице Героя»", c:["#17110c","#2a1f15","#e0a046","#f1e6d2"]}
+  {k:"hearth", n:"У очага", d:"Тёплое дерево и янтарь, как в «Кузнице Героя»", c:["#17110c","#2a1f15","#e0a046","#f1e6d2"]},
+  {k:"forest", n:"Ель и снег", d:"Чёрный, зелёный и белый — тема Эйрика", c:["#070a08","#132018","#3fa86a","#f2f6f1"]}
 ];
 function applyPalette(k){ if (!PALETTES.some(function(p){return p.k===k;})) k="silver"; if (k==="silver") document.documentElement.removeAttribute("data-palette"); else document.documentElement.setAttribute("data-palette",k); var m=document.querySelector('meta[name="theme-color"]'); var P=PALETTES.filter(function(p){return p.k===k;})[0]; if (m) m.setAttribute("content", P.c[0]); return k; }
-var palette = "silver"; try { palette = localStorage.getItem("aov-palette") || "silver"; } catch(e){}
+var palette = "silver", globalPal="silver"; try { palette = globalPal = localStorage.getItem("aov-palette") || "silver"; } catch(e){}
 palette = applyPalette(palette);
-function paletteHtml(){ return '<h2>Цветовая тема</h2><div class="pal-list">'+PALETTES.map(function(p){ return '<button type="button" class="pal'+(p.k===palette?' on':'')+'" data-pal="'+p.k+'" style="background:'+p.c[1]+';color:'+p.c[3]+';border-color:'+p.c[2]+'"><span class="sw">'+p.c.map(function(c){return '<i style="background:'+c+'"></i>';}).join('')+'</span><b>'+p.n+'</b><small>'+p.d+'</small></button>'; }).join('')+'</div><p class="hint">Тема запоминается на этом устройстве.</p>'+animHtml()+wakeHtml(); }
+function paletteHtml(){ return '<h2>Цветовая тема</h2><div class="pal-list">'+PALETTES.map(function(p){ return '<button type="button" class="pal'+(p.k===palette?' on':'')+'" data-pal="'+p.k+'" style="background:'+p.c[1]+';color:'+p.c[3]+';border-color:'+p.c[2]+'"><span class="sw">'+p.c.map(function(c){return '<i style="background:'+c+'"></i>';}).join('')+'</span><b>'+p.n+'</b><small>'+p.d+'</small></button>'; }).join('')+'</div><p class="hint">Тема запоминается для каждого героя отдельно.</p>'+animHtml()+wakeHtml(); }
 
 /* ---------- helpers ---------- */
 function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -165,7 +166,7 @@ var app = document.getElementById("app");
 var noteTab = "saga", collapsed = {}, hiLoc = null, openW = {};
 app.addEventListener("toggle", function(e){ var t=e.target; if (t.classList && t.classList.contains("w-edit-d")) openW[t.getAttribute("data-wi")]=t.open; }, true);
 try { collapsed = JSON.parse(localStorage.getItem("aov-collapsed")||"{}"); } catch(e){}
-function section(id,title,body,extra){ var c=collapsed[id]; return '<section class="sec'+(c?' closed':'')+'" id="sec-'+id+'"><header class="sec-h"><button type="button" class="sec-t" data-toggle="'+id+'" aria-expanded="'+(!c)+'">'+title+'</button>'+(extra||'')+'</header><div class="sec-b">'+body+'</div></section>'; }
+function section(id,title,body,extra){ var c=collapsed[id]; return '<section class="sec'+(c?' closed':'')+((typeof revealed!=="undefined"&&revealed["sec-"+id])?' seen':'')+'" id="sec-'+id+'"><header class="sec-h"><button type="button" class="sec-t" data-toggle="'+id+'" aria-expanded="'+(!c)+'">'+title+'</button>'+(extra||'')+'</header><div class="sec-b">'+body+'</div></section>'; }
 function field(label,path,opts){ opts=opts||{}; var v=getPath(state,path); var id="f-"+path.replace(/\./g,"-");
   if (opts.area) return '<label class="fld wide area" for="'+id+'"><span>'+label+'</span><textarea id="'+id+'" data-bind="'+path+'" rows="'+(opts.rows||3)+'">'+esc(v)+'</textarea></label>';
   return '<label class="fld'+(opts.wide?' wide':'')+'" for="'+id+'"><span>'+label+'</span><input id="'+id+'" data-bind="'+path+'" value="'+esc(v)+'" autocomplete="off"'+(opts.num?' inputmode="numeric" data-num="1"':'')+'></label>'; }
@@ -387,11 +388,12 @@ function applyLock(){
 }
 function render(){
   var y = window.scrollY;
+  palette = applyPalette(state.palette || globalPal);
   var h = renderHero()+renderCombat()+renderSkills()+renderPassions()+renderFaith();
   if (state.info.runes) h+=renderRunes();
   if (state.info.seidr) h+=renderSeidr();
   h += renderGear()+renderFamily()+renderNotes();
-  app.innerHTML = h;
+  syncAnim(app); app.innerHTML = h;
   document.getElementById("hdr-name").textContent = state.info.name || "Новый герой";
   document.getElementById("vitals").innerHTML = vitalsHtml();
   document.getElementById("qnav").innerHTML = SECS.filter(function(s){ return (s[0]!=="runes"||state.info.runes)&&(s[0]!=="seidr"||state.info.seidr); }).map(function(s){ return '<button type="button" data-go="'+s[0]+'"><i aria-hidden="true">'+(QGLYPH[s[0]]||'ᛜ')+'</i><span>'+s[1]+'</span></button>'; }).join('');
@@ -725,7 +727,7 @@ function renderCombatView(){
     segRing(300,20,hm,function(k){ return k<hc?["#e2735a"]:["#3a1f1b"]; },2.5)+
     segRing(272,9,Math.max(1,mm),function(k){ return k<ma?["#9fc9ec"]:k<ma+ml?["#d8b25a","lockpulse"]:["#24334a"]; },2)+
     '</svg><div class="cb-aura" aria-hidden="true"></div><div class="cb-disc" style="background:'+esc(cb.art?cb.bg||"#fcfcfa":"color-mix(in srgb,var(--panel) 70%,var(--bg))")+'">'+
-    (cb.art?'<button type="button" class="zoomable cb-artbtn" data-artzoom="art" aria-label="Показать арт крупно"><img src="'+esc(cb.art)+'" alt="'+esc(i.name||"Герой")+'" draggable="false"></button>':'<div class="noart"><span>ᚨ</span>Добавь боевой арт героя — на нём появятся зоны поражения</div>')+
+    (cb.art?'<button type="button" class="zoomable cb-artbtn" data-artzoom="art" aria-label="Показать арт крупно"><img src="'+esc(cb.art)+'" alt="'+esc(i.name||"Герой")+'" draggable="false"></button>':'<svg class="cb-sil" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="19" r="7.5"></circle><path d="M41 31 Q50 28 59 31 L61 60 Q50 63 39 60 Z"></path><path class="lim" d="M40 33 L27 52"></path><path class="lim" d="M60 33 L73 52"></path><path class="lim" d="M45 62 L36 86"></path><path class="lim" d="M55 62 L66 86"></path></svg><div class="noart">Добавь боевой арт героя — зоны лягут на него</div>')+
     A.LOCS.map(function(l){ var k=l[0], p=(cb.pos&&cb.pos[k])||DEF_POS[k]; return '<div class="cb-zone" data-zone="'+k+'" style="left:'+p[0]+'%;top:'+p[1]+'%"><span>'+ZSHORT[k]+' · '+l[2]+'</span><b>'+locMax(k)+' ОЗ · ОБ '+locAP(k)+'</b></div>'; }).join('')+
     '</div>'+
     floatRunes()+'<div class="cb-ctr top cb-hp"><button type="button" class="pmb" data-hp="-1" aria-label="Минус одно очко здоровья">−</button><div class="val"><small>здоровье</small><b>'+hc+'<i> / '+hm+'</i></b></div><button type="button" class="pmb" data-hp="1" aria-label="Плюс одно очко здоровья">+</button></div>'+
@@ -752,7 +754,7 @@ function renderCombatView(){
     (L.dmg!==""&&L.dmg!=null?'<span class="sep"></span><div style="display:flex;flex-direction:column"><b class="lv" style="color:var(--gold-hi)">'+L.dmg+' урона</b><span class="cb-sub" style="font-style:normal">'+esc(L.dmgNote||"")+'</span></div>':''):'<span class="cb-sub">Здесь появится последний бросок</span>')+
     '<div class="go"><button type="button" class="btn" data-free="1">Бросить d100</button></div></div>';
   h+='</div>';
-  combatEl.innerHTML=h;
+  syncAnim(combatEl); combatEl.innerHTML=h;
 }
 combatEl.addEventListener("click", appClick);
 combatEl.addEventListener("change", function(e){ var t=e.target; if (t.id!=="art-in"||!t.files||!t.files[0]) return; var r=new FileReader(); r.onload=function(){ var img=new Image(); img.onload=function(){ var H=900, sc=Math.min(1,H/img.height), c=document.createElement("canvas"); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); var g=c.getContext("2d"); g.drawImage(img,0,0,c.width,c.height); var px=g.getImageData(2,2,1,1).data; state.combat.bg="rgb("+px[0]+","+px[1]+","+px[2]+")"; state.combat.art=c.toDataURL("image/jpeg",0.85); changed(true); toast("Арт добавлен. В режиме «Правка» таблички зон можно перетащить"); }; img.src=r.result; }; r.readAsDataURL(t.files[0]); });
@@ -851,7 +853,7 @@ function renderBookView(){
     h+='</div></article>';
   }
   h+='</div>';
-  bookEl.innerHTML=h; bkInked=true;
+  syncAnim(bookEl); bookEl.innerHTML=h; bkInked=true;
 }
 function bkText(t){ return String(t).split(/\n+/).filter(function(l){return l.trim();}).map(function(l){ var m=l.match(/^(\d{3,4}(?:[–-]\d{2,4})?)\s*[—–-]\s*(.*)$/); return m?'<p><b class="yr">'+esc(m[1])+'</b> '+esc(m[2])+'</p>':'<p>'+esc(l)+'</p>'; }).join(''); }
 bookEl.addEventListener("click", appClick);
@@ -871,7 +873,7 @@ modal.addEventListener("click", function(e){
   if (d.snap!==undefined){ restoreSnap(+d.snap); return; }
   if (d.anim){ animMode=d.anim; try{ localStorage.setItem("aov-anim",animMode); }catch(x){} applyAnim(); mBody.innerHTML=paletteHtml(); if (!animOff()) toast("Анимации включены"); return; }
   if (d.wake){ setWake(!wakeOn); mBody.innerHTML=paletteHtml(); return; }
-  if (d.pal){ palette=applyPalette(d.pal); try{ localStorage.setItem("aov-palette",palette); }catch(x){} mBody.innerHTML=paletteHtml(); return; }
+  if (d.pal){ palette=applyPalette(d.pal); state.palette=palette; changed(false); mBody.innerHTML=paletteHtml(); return; }
   if (d.pickweapon!==undefined){ state.weapons.push(weaponFromCat(A.WEAPONS[+d.pickweapon])); closeModal(); changed(true); return; }
   if (d.pickarmour!==undefined){ state.armour.push(armourFromCat(A.ARMOUR[+d.pickarmour], true)); closeModal(); changed(true); return; }
   if (d.pickskill){ var p=d.pickskill.split("|"); state.skills.push({k:"u"+Date.now().toString(36), n:p[1]==="__custom"?"Новое умение":p[1], c:p[0], b:+p[2], v:+p[2]>0?Math.max(0,+p[2]+catMod(p[0])):0, x:false, o:1000+state.skills.length}); closeModal(); changed(true); return; }
@@ -999,6 +1001,7 @@ var ringFx="", revealed={}, animMode="on"; try { animMode=localStorage.getItem("
 function applyAnim(){ var red=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches; document.body.classList.toggle("no-anim", animMode==="off" || (animMode==="sys" && red)); }
 function animOff(){ return document.body.classList.contains("no-anim"); }
 function animHtml(){ return '<h2 class="mt">Анимации</h2><div class="row-btns">'+[["on","Включены"],["sys","Как в системе"],["off","Выключены"]].map(function(x){ return '<button type="button" class="tg'+(animMode===x[0]?' on':'')+'" data-anim="'+x[0]+'" aria-pressed="'+(animMode===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div><p class="hint">«Как в системе» выключит анимации, если на устройстве включено «Уменьшение движения».</p>'; }
+function syncAnim(el){ if (el) el.style.setProperty("--sync", (-(performance.now()/1000)).toFixed(2)+"s"); }
 function pulse(sel){ if (animOff()) return; requestAnimationFrame(function(){ document.querySelectorAll(sel).forEach(function(el){ el.classList.remove("just"); void el.offsetWidth; el.classList.add("just"); }); }); }
 function modeIn(){ if (animOff()) return; var b=document.body; b.classList.remove("mode-in"); void b.offsetWidth; b.classList.add("mode-in"); clearTimeout(modeIn.t); modeIn.t=setTimeout(function(){ b.classList.remove("mode-in"); }, 1600); }
 var secIO = ("IntersectionObserver" in window) ? new IntersectionObserver(function(ents){ ents.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add("seen"); revealed[en.target.id]=1; secIO.unobserve(en.target); } }); }, {rootMargin:"0px 0px -8% 0px"}) : null;
@@ -1012,7 +1015,7 @@ function spinDie(box, r){ if (!box) return; var die=box.querySelector(".die100")
 function countUp(el){ if (!el || animOff()) return; var to=+el.textContent||0, t0=performance.now(); el.classList.add("land"); (function tick(now){ var k=Math.min(1,(now-t0)/450); el.textContent=Math.round(to*k*(2-k)); if (k<1) requestAnimationFrame(tick); else el.textContent=to; })(t0); }
 function bandHtml(){ var kn=state.runes.known, g=A.RUNES.map(function(r){ return '<tspan class="'+(kn.indexOf(r.k)>=0?'kn':'')+'">'+r.g+'</tspan>'; }).join(' ');
   return '<svg class="cb-band" viewBox="0 0 700 700" aria-hidden="true"><defs><path id="cb-bandp" d="M350 350 m-336 0 a336 336 0 1 1 672 0 a336 336 0 1 1 -672 0"></path></defs><text><textPath href="#cb-bandp" textLength="2080" lengthAdjust="spacing">'+g+' · '+g+'</textPath></text></svg>'; }
-function floatRunes(){ var kn=state.runes.known.length?state.runes.known:["fe","ur","thurs","oss","reid"], h='<div class="cb-float" aria-hidden="true">'; for (var i=0;i<6;i++){ var r=RUNE[kn[i%kn.length]]; h+='<i style="left:'+(18+i*12.5)+'%;animation-delay:'+(i*1.3)+'s">'+(r?r.g:'ᚱ')+'</i>'; } return h+'</div>'; }
+function floatRunes(){ var kn=state.runes.known.length?state.runes.known:["fe","ur","thurs","oss","reid"], h='<div class="cb-float" aria-hidden="true">'; for (var i=0;i<6;i++){ var r=RUNE[kn[i%kn.length]]; h+='<i style="left:'+(18+i*12.5)+'%;animation-delay:calc(var(--sync,0s) + '+(i*1.3)+'s)">'+(r?r.g:'ᚱ')+'</i>'; } return h+'</div>'; }
 document.getElementById("page-shell").addEventListener("animationend", function(){}, true);
 
 /* ---------- стрелы и камни ---------- */
@@ -1134,8 +1137,11 @@ function endClick(d){
 document.getElementById("btn-end").addEventListener("click", function(){ var L=endOptList(), opt={}; L.forEach(function(o){ opt[o[0]] = o[0]==="mp"||o[0]==="dawn"||o[0]==="seid"; }); endRun={step:0, wor:{}, opt:opt, applied:null, log:[], note:""}; xpRun=null; openModal(endHtml()); });
 
 /* ---------- boot ---------- */
+var addedEirik=false; try { if (A.EIRIK && !localStorage.getItem("aov-eirik-added")){ var hasE=Object.keys(chars).some(function(id){ return ((chars[id].info||{}).name||"").indexOf("Эйрик")===0; }); if (!hasE){ var ei=JSON.parse(JSON.stringify(A.EIRIK)); ei.id=uid(); ei.saved=Date.now(); chars[ei.id]=ei; addedEirik=true; } localStorage.setItem("aov-eirik-added","1"); } } catch(e){}
+try { if (A.EIRIK && A.EIRIK.combat && A.EIRIK.combat.art) Object.keys(chars).forEach(function(id){ var c=chars[id]; if ((c.info||{}).name==="Эйрик Торвальдссон" && (!c.combat || !c.combat.art) && !c.migEirikArt){ c.combat={art:A.EIRIK.combat.art, bg:A.EIRIK.combat.bg, pos:JSON.parse(JSON.stringify(A.EIRIK.combat.pos))}; if (!c.portrait) c.portrait=A.EIRIK.portrait; c.migEirikArt=true; } }); } catch(e){}
 var migrated=0; Object.keys(chars).forEach(function(id){ var c=chars[id]; if (!c||!c.runes||c.migRunes2||!A.ASKEL) return; if ((c.info||{}).name==="Аскель Аудунссон" && (c.runes.known||[]).slice().sort().join()==="kaun,oss,reid,thurs"){ c.runes=JSON.parse(JSON.stringify(A.ASKEL.runes)); migrated++; } c.migRunes2=true; });
 applyAnim(); render(); persist(); backupDot(); modeIn();
+if (addedEirik) setTimeout(function(){ toast("Добавлен Эйрик Торвальдссон «Полутролль» — открой через «Герои»"); }, migrated?4800:1500);
 if (migrated) setTimeout(function(){ toast("Руны Аскеля обновлены: Каун, Хагаль, Тюр, Ур · новое Кольцо Меткости"); }, 1500); setTimeout(bootNote, 1200); reqWake();
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){});
 if ("serviceWorker" in navigator && location.protocol!=="file:") navigator.serviceWorker.register("sw.js").catch(function(){});

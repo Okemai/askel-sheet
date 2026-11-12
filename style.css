@@ -811,9 +811,9 @@ body.mode-in .cb-zone{transform-origin:center}
 .cb-aura{position:absolute;left:7.5%;top:7.5%;width:85%;height:85%;border-radius:50%;box-shadow:0 0 50px 8px color-mix(in srgb,var(--spec) 45%,transparent),inset 0 0 40px color-mix(in srgb,var(--spec) 30%,transparent);animation:a-aura 4.5s ease-in-out infinite;pointer-events:none}
 .cb-float{position:absolute;left:8.6%;top:8.6%;width:82.8%;height:82.8%;border-radius:50%;overflow:hidden;pointer-events:none}
 .cb-float i{position:absolute;bottom:6%;font:22px var(--f-rune);font-style:normal;color:#5fa8e8;text-shadow:0 0 10px #9fc9ec;opacity:0;animation:a-rise 7.8s ease-in infinite}
-.cb-ring.fx-dmg svg{animation:a-hit .55s ease}
-.cb-ring.fx-heal svg{animation:a-heal .7s ease}
-.cb-ring.fx-mpout svg,.cb-ring.fx-mpin svg{animation:a-mp .7s ease}
+.cb-ring.fx-dmg>svg:not(.cb-band){animation:a-hit .55s ease}
+.cb-ring.fx-heal>svg:not(.cb-band){animation:a-heal .7s ease}
+.cb-ring.fx-mpout>svg:not(.cb-band),.cb-ring.fx-mpin>svg:not(.cb-band){animation:a-mp .7s ease}
 .cb-ring.fx-dmg .cb-hp b,.cb-ring.fx-heal .cb-hp b,.cb-ring.fx-mpout .cb-mp b,.cb-ring.fx-mpin .cb-mp b{display:inline-block;animation:a-pop .4s ease}
 #combat{overflow-x:clip}
 
@@ -849,3 +849,22 @@ body.mode-in .cb-zone{transform-origin:center}
 .zoom-in figcaption{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;justify-content:center}
 .zoom-in figcaption b{font:700 clamp(26px,4vw,40px) var(--f-head)}
 .zoom-in figcaption span{font:italic 20px var(--f-body);color:#c9cfd6}
+
+/* непрерывные анимации не начинаются заново при каждой перерисовке */
+#app .lockpulse,#combat .lockpulse,#book .bk-gold,#book .bk-row b.glow,#book .bk-star.on,#book .bk-futh button.kn,#book .bk-scr.ready,#book .bk-ring,#combat .cb-band,#combat .cb-aura,#app .gold,#combat .gold,#book .gold{animation-delay:var(--sync,0s)}
+#book .bk-star.on.just{animation-delay:0s,var(--sync,0s)}
+/* без размытия под шапкой: на iPad оно заставляло экран перерисовываться и мигать */
+.top{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--bg) 97%,transparent)}
+@media (max-width:699px){.qnav{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--bg) 97%,transparent)}}
+
+/* ===== Тема «Ель и снег» (Эйрик): чёрный, зелёный, белый ===== */
+:root[data-palette="forest"]{--bg:#070a08;--panel:#101a14;--panel2:#16241b;--line:#2c4a36;--rule:rgba(110,200,140,.22);--fg:#eef3ee;--muted:#93a89a;--acc:#3fa86a;--acc-dim:#25553a;--on-acc:#050806;--danger:#e2735a;--ok:#9fe0b2;--spec:#cfe9d8;--crit:#ffffff;--hover:#3c7a52;--dot:#3a4e41;--scrim:rgba(2,5,3,.78);--wood:transparent;--gold-hi:#f4fff7;--sky:#0f1f15;color-scheme:dark}
+:root[data-palette="forest"] .bk{--g1:#3fa86a;--g2:#f4fff7;--g3:#1d6a3e;--ink:#d8f5e2;--frame:#2f6a45}
+:root[data-palette="forest"] .stars i{background:#e8f8ee}
+:root[data-palette="forest"] .cb-float i{color:#7fe0a4;text-shadow:0 0 10px #c8f5d8}
+:root[data-palette="forest"] .cb-aura{box-shadow:0 0 50px 8px rgba(80,200,130,.35),inset 0 0 40px rgba(80,200,130,.22)}
+.cb-sil{position:absolute;inset:6%;width:88%;height:88%;pointer-events:none}
+.cb-sil circle,.cb-sil path{fill:color-mix(in srgb,var(--acc) 22%,transparent);stroke:color-mix(in srgb,var(--acc) 55%,transparent);stroke-width:1}
+.cb-sil path.lim{fill:none;stroke:color-mix(in srgb,var(--acc) 30%,transparent);stroke-width:7;stroke-linecap:round}
+.cb-disc .noart{position:absolute;left:0;right:0;bottom:7%;top:auto;display:block;text-align:center;font:italic 14px var(--f-body);color:var(--muted);padding:0 18%}
+.cb-disc .noart span{display:none}
